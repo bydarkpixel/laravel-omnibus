@@ -1,0 +1,41 @@
+name: test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: [8.3, 8.4, 8.5]
+        laravel: [12, 13]
+        filament: [4, 5]
+        include:
+          - laravel: 12
+            testbench: 10
+          - laravel: 13
+            testbench: 11
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl
+          coverage: none
+      - run: composer update --no-interaction --no-progress --with "laravel/framework:^${{ matrix.laravel }}" --with "orchestra/testbench:^${{ matrix.testbench }}" --with "filament/tables:^${{ matrix.filament }}"
+      - run: vendor/bin/pest
