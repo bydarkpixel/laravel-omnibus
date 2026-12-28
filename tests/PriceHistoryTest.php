@@ -94,6 +94,64 @@ test('the command saves the prices of records that already exist', function () {
     expect(PriceChange::pluck('amount')->all())->toBe([10000]);
 });
 
+test('a price that is not a number is not saved', function (string $price) {
+    expect(fn () => Product::create(['price' => $price]))->toThrow(InvalidArgumentException::class)
+        ->and(Product::count())->toBe(0);
+
+    $product = Product::create(['price' => '100']);
+
+    expect(fn () => $product->update(['price' => $price]))->toThrow(InvalidArgumentException::class)
+        ->and((int) $product->fresh()->price)->toBe(100)
+        ->and(PriceChange::pluck('amount')->all())->toBe([10000]);
+})->with(['19,99', '-5', '']);
+
+test('a listener of the model may correct the price first', function () {
+    $model = new class extends Product
+    {
+        protected $table = 'products';
+
+        protected static function booted(): void
+        {
+            self::saving(fn (self $product) => $product->price = str_replace(',', '.', $product->price));
+            self::creating(fn (self $product) => $product->price = str_replace(' ', '', $product->price));
+        }
+    };
+
+    $model->fill(['price' => '1 299,90'])->save();
+
+    expect($model->priceHistory->pluck('amount')->all())->toBe([129990]);
+});
+
+test('increment and decrement are in the history', function () {
+    $product = Product::create(['price' => '100']);
+
+    $product->decrement('price', 20);
+    $product->increment('price', 5.5);
+
+    expect(PriceChange::orderBy('id')->pluck('amount')->all())->toBe([10000, 8000, 8550]);
+});
+
+test('a decrement below zero changes nothing', function () {
+    $product = Product::create(['price' => '10']);
+
+    expect(fn () => $product->decrement('price', 20))->toThrow(InvalidArgumentException::class)
+        ->and((int) $product->fresh()->price)->toBe(10);
+});
+
+test('the command goes on after a price that is not a number', function () {
+    Product::withoutEvents(function () {
+        Product::create(['price' => '100']);
+        Product::create(['price' => '-5']);
+        Product::create(['price' => '50']);
+    });
+
+    $this->artisan('omnibus:record-prices', ['models' => [Product::class]])
+        ->expectsOutputToContain('Product 2: ')
+        ->assertFailed();
+
+    expect(PriceChange::pluck('amount')->all())->toBe([10000, 5000]);
+});
+
 test('the command refuses a class without prices', function () {
     $this->artisan('omnibus:record-prices', ['models' => [PriceChange::class]])->assertFailed();
 });
