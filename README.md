@@ -84,7 +84,9 @@ While the known history is shorter than 30 days, the block says "Lowest price be
 
 ### 3. Prices that change without a save
 
-The history sees changes that go through Eloquent models. Run the command from the schedule if your sales start by date, or if you change prices with `Product::query()->update(…)`:
+The history sees changes that go through Eloquent models. When a price lives in another table, such as `product_prices`, saving that row does not save the product. Call `$product->recordPrices()` after it.
+
+Run the command from the schedule if your sales start by date, or if you change prices with `Product::query()->update(…)`:
 
 ```php
 Schedule::command('omnibus:record-prices', [Product::class])->everyFiveMinutes();
@@ -116,7 +118,7 @@ $reduction->label();              // Lowest price in the 30 days before the disc
 $reduction->coversFullPeriod;     // false when the known history is shorter than 30 days
 ```
 
-`percentage()` is `0` when the new price is not lower than the prior price. The block then shows no percentage. Do not announce such a price as a discount.
+`percentage()` is `0` when the new price is not lower than the prior price. The block then shows no percentage. Do not announce such a price as a discount. It is also `0` for a real discount of less than 1%.
 
 ### In Filament
 
@@ -162,6 +164,9 @@ The period ends when the discount starts. It begins 30 days earlier, at the star
 | Discount codes for everybody | they count as a discount: return the reduced price from `currentPrices()` |
 | Refunds and returned goods | nothing: they do not change the price that you announce |
 | Loyalty programmes and personal offers | usually outside these rules, do not record them |
+| A child class of your model | it has a history of its own; return the parent's name from `getMorphClass()` to share one |
+| An observer that changes the price while it is saved | register it with the `ObservedBy` attribute, not in a service provider, so that it runs before the price is checked |
+| The hour that repeats in autumn | set `app.timezone` to `UTC`, as Laravel does; a local time cannot tell the two hours apart |
 | Models with UUID or ULID keys | call `Builder::morphUsingUuids()` or `Builder::morphUsingUlids()` before you migrate |
 
 The history stays in the table `omnibus_price_changes` when a product is deleted. You may need it to prove your prices.
