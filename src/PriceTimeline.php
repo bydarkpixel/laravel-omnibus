@@ -58,7 +58,7 @@ class PriceTimeline
                 ? $this->periods[$index - 1]->price
                 : $this->lowestPriceBefore($index),
             rule: $rule,
-            coversFullPeriod: $this->periods[0]->startsAt <= $this->periods[$index]->startsAt->subDays($this->days()),
+            coversFullPeriod: $this->periods[0]->startsAt <= $this->periods[$index]->startsAt->subDays(self::days()),
         );
     }
 
@@ -91,7 +91,7 @@ class PriceTimeline
         $windowStart = $this->periods[$index]->startsAt
             ->setTimezone(config('omnibus.timezone'))
             ->startOfDay()
-            ->subDays($this->days());
+            ->subDays(self::days());
 
         $lowest = $this->periods[--$index]->price;
 
@@ -107,8 +107,9 @@ class PriceTimeline
         return $lowest;
     }
 
-    protected function days(): int
+    /** The law does not allow a shorter period. */
+    public static function days(): int
     {
-        return config('omnibus.days');
+        return max(30, config('omnibus.days'));
     }
 }

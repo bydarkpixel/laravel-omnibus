@@ -11,7 +11,7 @@ return [
     'rule' => PriorPriceRule::EveryReduction,
 
     /*
-     * The law asks for at least 30 days. You may take a longer period, never a shorter one.
+     * The law asks for at least 30 days. You may take a longer period. A shorter one is ignored.
      */
     'days' => 30,
 
@@ -22,6 +22,7 @@ return [
 
     /*
      * Currencies whose smallest unit is not a hundredth: number of decimals.
+     * Add yours before you save the first price in it.
      */
     'decimals' => [
         'ISK' => 0,

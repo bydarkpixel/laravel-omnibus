@@ -104,6 +104,20 @@ test('a longer period can be set', function () {
         ->and($reduction->label())->toContain('60 days');
 });
 
+test('a period shorter than the law allows counts as 30 days', function () {
+    config(['omnibus.days' => 7]);
+
+    $reduction = productWithPrices([
+        '2026-01-01' => ['100'],
+        '2026-02-10' => ['100', '70'],
+        '2026-02-12' => ['100'],
+        '2026-03-01' => ['100', '80'],
+    ])->priceReduction();
+
+    expect($reduction->priorPrice->amount)->toBe(7000)
+        ->and($reduction->label())->toContain('30 days');
+});
+
 test('a discount on a discount depends on the rule', function (PriorPriceRule $rule, int $priorPrice, int $percentage) {
     $reduction = productWithPrices([
         '2026-01-01' => ['90'],

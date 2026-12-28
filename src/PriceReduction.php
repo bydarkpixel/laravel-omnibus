@@ -29,7 +29,7 @@ class PriceReduction
     public function label(): string
     {
         return __("omnibus::prices.{$this->labelKey()}", [
-            'days' => config('omnibus.days'),
+            'days' => PriceTimeline::days(),
             'price' => $this->priorPrice->format(),
         ]);
     }

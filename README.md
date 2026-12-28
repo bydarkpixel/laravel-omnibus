@@ -25,9 +25,11 @@ The package is not on Packagist yet, so tell Composer where it is:
 
 ```sh
 composer config repositories.omnibus vcs https://github.com/bydarkpixel/laravel-omnibus
-composer require bydarkpixel/laravel-omnibus:dev-main
+composer require bydarkpixel/laravel-omnibus:^0.2
 php artisan migrate
 ```
+
+Composer writes the exact commit into `composer.lock`. Commit that file, and read the [release notes](https://github.com/bydarkpixel/laravel-omnibus/releases) before you update.
 
 ## Set up
 
@@ -56,6 +58,8 @@ class Product extends Model implements HasPrices
 `reduced` says that you announce this price as a discount. Return one price for each currency; the first one is the default. If you keep prices in cents, write `new Price(1999, 'EUR')`. A product without a price returns an empty array.
 
 Use the price that customers pay, with VAT.
+
+`fromDecimal()` takes a plain number with a dot, like `"1299.90"`, and rounds half a cent up. It counts digit by digit, so nothing is lost to float arithmetic. Anything else, such as `"19,99"`, `"1 299.00"`, an empty text or a negative price, throws an `InvalidArgumentException`, and the save fails. Validate the price in your form.
 
 From now on every saved change of the price goes into the history.
 
@@ -156,6 +160,7 @@ The period ends when the discount starts. It begins 30 days earlier, at the star
 | Different prices in your shops or channels | use the trait on the model that holds the price of one shop |
 | Weeks when the product was not on sale | choose a longer period with `days` |
 | Discount codes for everybody | they count as a discount: return the reduced price from `currentPrices()` |
+| Refunds and returned goods | nothing: they do not change the price that you announce |
 | Loyalty programmes and personal offers | usually outside these rules, do not record them |
 | Models with UUID or ULID keys | call `Builder::morphUsingUuids()` or `Builder::morphUsingUlids()` before you migrate |
 
@@ -170,9 +175,9 @@ php artisan vendor:publish --tag=omnibus-config   # or omnibus-lang, omnibus-vie
 | Option | Default | What it does |
 | --- | --- | --- |
 | `rule` | `EveryReduction` | the rule for several discounts in a row |
-| `days` | `30` | the length of the period; the law does not allow less than 30 |
+| `days` | `30` | the length of the period; the law does not allow less than 30, so a smaller number counts as 30 |
 | `timezone` | `Europe/Bratislava` | decides when a day starts |
-| `decimals` | `ISK: 0` | currencies whose smallest unit is not a hundredth |
+| `decimals` | `ISK: 0` | currencies whose smallest unit is not a hundredth, such as `JPY: 0` or `KWD: 3`; add yours before you save the first price in it |
 
 ## Development
 

@@ -56,31 +56,49 @@ trait KeepsPriceHistory
 
     public function recordPrices(): void
     {
-        foreach ($this->currentPrices() as $price) {
-            $this->recordPrice($price);
+        if ($this->unrecordedPrices() !== []) {
+            $this->getConnection()->transaction(fn () => $this->recordSavedPrices());
         }
 
         $this->unsetRelation('priceHistory');
     }
 
-    protected function recordPrice(Price $price): void
+    /**
+     * This object may be older than the row in the database: another request can have changed the
+     * price since it was loaded. So the prices are read again, from a row that nobody else can change.
+     */
+    protected function recordSavedPrices(): void
     {
-        $latest = $this->priceHistory()
-            ->where('currency', $price->currency)
+        $saved = $this->newQueryWithoutScopes()->whereKey($this->getKey())->lockForUpdate()->first();
+
+        foreach ($saved?->unrecordedPrices() ?? [] as $price) {
+            $saved->priceHistory()->create([
+                'amount' => $price->amount,
+                'currency' => $price->currency,
+                'reduced' => $price->reduced,
+                'starts_at' => now(),
+            ]);
+        }
+    }
+
+    /**
+     * @return array<int, Price>
+     */
+    protected function unrecordedPrices(): array
+    {
+        return array_values(array_filter(
+            $this->currentPrices(),
+            fn (Price $price) => ! $this->latestPriceChange($price->currency)?->price()->equals($price),
+        ));
+    }
+
+    protected function latestPriceChange(string $currency): ?PriceChange
+    {
+        return $this->priceHistory()
+            ->where('currency', $currency)
             ->reorder()
             ->latest('starts_at')
             ->latest('id')
             ->first();
-
-        if ($latest?->price()->equals($price)) {
-            return;
-        }
-
-        $this->priceHistory()->create([
-            'amount' => $price->amount,
-            'currency' => $price->currency,
-            'reduced' => $price->reduced,
-            'starts_at' => now(),
-        ]);
     }
 }

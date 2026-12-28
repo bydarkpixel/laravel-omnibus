@@ -47,6 +47,32 @@ test('a rolled back price is not in the history', function () {
     expect($product->priceHistory()->pluck('amount')->all())->toBe([10000]);
 });
 
+test('an object that was loaded before a price change does not bring the old price back', function () {
+    $product = productWithPrices(['2026-01-01' => ['100']]);
+    $loadedEarlier = Product::find($product->id);
+
+    test()->travelTo('2026-03-01');
+    $product->update(['sale_price' => '80']);
+
+    test()->travelTo('2026-03-02');
+    $loadedEarlier->update(['price_czk' => '5']);
+
+    expect(PriceChange::orderBy('id')->get()->map(fn (PriceChange $change) => [
+        $change->currency, $change->amount, $change->reduced,
+    ])->all())->toBe([['EUR', 10000, false], ['EUR', 8000, true], ['CZK', 500, false]])
+        ->and(Product::find($product->id)->priceReduction()?->percentage())->toBe(20);
+});
+
+test('a product that was deleted in the meantime gets no new history', function () {
+    $product = Product::create(['price' => '100']);
+    Product::whereKey($product->id)->delete();
+
+    $product->price = '50';
+    $product->recordPrices();
+
+    expect(PriceChange::pluck('amount')->all())->toBe([10000]);
+});
+
 test('imported dates are converted to the time zone of the app', function () {
     $product = Product::create();
 
