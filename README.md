@@ -9,6 +9,8 @@ Keep the price history of your products and show the lowest price of the last 30
 > **€80.00** −20%
 > Lowest price in the 30 days before the discount: €100.00
 
+![Two price blocks. A price that falls from €100 to €80 shows −20%. A price that was raised from €80 to €120 a day before a sale at €90 shows no percentage, because the lowest price was €80](docs/prices.png)
+
 Shops in the EU have to show this price next to every discount (Price Indication Directive 98/6/EC, Article 6a, added by the Omnibus Directive). The package saves each price change, finds the right prior price and counts the percentage from it.
 
 - several currencies, each with its own history
@@ -191,6 +193,10 @@ composer install
 composer check    # code style, static analysis and tests
 composer format   # fix the code style
 ```
+
+## Help
+
+Questions and bugs: [open an issue](https://github.com/bydarkpixel/laravel-omnibus/issues). If you want somebody to set this up for you, write to [DarkPixel](https://dark-pixel.com).
 
 ## License
 
