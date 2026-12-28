@@ -4,6 +4,8 @@ namespace DarkPixel\Omnibus\Commands;
 
 use DarkPixel\Omnibus\HasPrices;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 class RecordPricesCommand extends Command
 {
@@ -13,6 +15,8 @@ class RecordPricesCommand extends Command
 
     public function handle(): int
     {
+        $failed = 0;
+
         foreach ((array) $this->argument('models') as $model) {
             if (! is_a($model, HasPrices::class, true)) {
                 $this->error("{$model} does not implement ".HasPrices::class.'.');
@@ -20,14 +24,20 @@ class RecordPricesCommand extends Command
                 return self::FAILURE;
             }
 
-            /** @var HasPrices $record */
+            /** @var HasPrices&Model $record */
             foreach ($model::query()->lazyById() as $record) {
-                $record->recordPrices();
+                try {
+                    $record->recordPrices();
+                } catch (InvalidArgumentException $exception) {
+                    $failed++;
+
+                    $this->error(class_basename($model)." {$record->getKey()}: {$exception->getMessage()}");
+                }
             }
 
             $this->info('Checked the prices of '.class_basename($model).'.');
         }
 
-        return self::SUCCESS;
+        return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
 }
