@@ -19,7 +19,7 @@ Shops in the EU have to show this price next to every discount (Price Indication
 
 ## Install
 
-You need PHP 8.3 or newer with the `intl` extension and Laravel 12 or 13. The Filament column works with Filament 4 and 5.
+You need PHP 8.3 or newer with the `intl` extension and Laravel 12.8 or newer, or Laravel 13. The Filament column works with Filament 4 and 5.
 
 The package is not on Packagist yet, so tell Composer where it is:
 
