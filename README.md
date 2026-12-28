@@ -90,7 +90,7 @@ The history sees changes that go through Eloquent models. Run the command from t
 Schedule::command('omnibus:record-prices', [Product::class])->everyFiveMinutes();
 ```
 
-A price that starts and ends between two runs is not in the history.
+A price that starts and ends between two runs is not in the history. When one product has a price that cannot be read, the command reports it, goes on with the others and ends with an error code.
 
 ## Show the price
 
