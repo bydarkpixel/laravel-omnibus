@@ -18,9 +18,22 @@ trait KeepsPriceHistory
 {
     public static function bootKeepsPriceHistory(): void
     {
-        static::saved(function (self $model) {
-            $model->recordPrices();
+        // After the listeners of the model itself, which may still correct a price.
+        static::whenBooted(function () {
+            // A price that is not a number has to stop the save before anything is written.
+            static::creating(fn (self $model) => $model->ensurePricesAreValid());
+            static::updating(fn (self $model) => $model->ensurePricesAreValid());
         });
+
+        static::saved(fn (self $model) => $model->recordPrices());
+
+        // increment() and decrement() do not fire "saved".
+        static::updated(fn (self $model) => $model->recordPrices());
+    }
+
+    protected function ensurePricesAreValid(): void
+    {
+        $this->currentPrices();
     }
 
     /**
