@@ -23,11 +23,8 @@ Shops in the EU have to show this price next to every discount (Price Indication
 
 You need PHP 8.3 or newer with the `intl` extension and Laravel 12.8 or newer, or Laravel 13. The Filament column works with Filament 4 and 5.
 
-The package is not on Packagist yet, so tell Composer where it is:
-
 ```sh
-composer config repositories.omnibus vcs https://github.com/bydarkpixel/laravel-omnibus
-composer require bydarkpixel/laravel-omnibus:^0.2
+composer require bydarkpixel/laravel-omnibus
 php artisan migrate
 ```
 
